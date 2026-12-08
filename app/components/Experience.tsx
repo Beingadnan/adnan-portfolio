@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { experience } from "../content";
 
-/* Scroll-pinned experience: the section holds the screen while you scroll,
-   one job per screen of scrolling. The rail fills, the counter ticks and the
-   company wordmark builds letter by letter. Without script, or with reduced
-   motion, every job is listed in order. */
+/* Experience as a sticky list and a deck of cards. The section holds the
+   screen while you scroll: on the left the company list slides so the current
+   one sits in the light; on the right each job's card rises over the last,
+   which sinks back into the deck. Without script, or with reduced motion,
+   the cards are listed in order. */
 export default function Experience() {
   const track = useRef<HTMLElement>(null);
   const [active, setActive] = useState(0);
@@ -19,13 +20,19 @@ export default function Experience() {
     setPinned(true);
     let raf = 0;
     let last = -1;
+    const smooth = (t: number) => t * t * (3 - 2 * t);
     const read = () => {
       raf = 0;
-      const r = el.getBoundingClientRect();
       const len = el.offsetHeight - innerHeight;
-      const p = Math.min(1, Math.max(0, -r.top / (len || 1)));
+      const p = Math.min(1, Math.max(0, -el.getBoundingClientRect().top / (len || 1)));
+      // each job holds for a while, then the next slides in
+      const seg = p * (n - 1);
+      const k = Math.min(n - 2, Math.floor(seg));
+      const f = seg - k;
+      const pos = k + smooth(Math.min(1, Math.max(0, (f - 0.3) / 0.4)));
+      el.style.setProperty("--pos", pos.toFixed(4));
       el.style.setProperty("--xp", p.toFixed(4));
-      const i = Math.min(n - 1, Math.floor(p * n * 0.999));
+      const i = Math.round(pos);
       if (i !== last) { last = i; setActive(i); }
     };
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(read); };
@@ -39,61 +46,70 @@ export default function Experience() {
     const el = track.current;
     if (!el) return;
     const len = el.offsetHeight - innerHeight;
-    scrollTo({ top: el.offsetTop + ((i + 0.5) / n) * len, behavior: "smooth" });
+    scrollTo({ top: el.offsetTop + (i / (n - 1)) * len, behavior: "smooth" });
   };
 
   return (
     <section
       ref={track}
       id="experience"
-      className={`xp sec-rise${pinned ? " is-pinned" : ""}`}
+      className={`xq${pinned ? " is-pinned" : ""}`}
       style={{ ["--n" as string]: n }}
-      aria-labelledby="xp-head"
+      aria-labelledby="xq-head"
     >
-      <div className="xp-stage">
-        <aside className="xp-rail">
-          <h2 id="xp-head" className="xp-title">Experience</h2>
-          <div className="xp-count font-pixel" aria-hidden="true">
-            <span className="xp-count-now" key={active}>{String(active + 1).padStart(2, "0")}</span>
-            <span className="xp-count-of">/{String(n).padStart(2, "0")}</span>
-          </div>
-          <ol className="xp-steps">
-            <i className="xp-fill" aria-hidden="true" />
-            {experience.map((e, i) => (
-              <li key={e.company} data-on={i === active || undefined} data-done={i < active || undefined}>
-                <button type="button" onClick={() => go(i)} aria-current={i === active ? "step" : undefined}>
-                  <span className="xp-step-years">{e.years.replace("-", " – ")}</span>
-                  <span className="xp-step-name">{e.company}</span>
-                </button>
-              </li>
-            ))}
-          </ol>
-        </aside>
+      <div className="xq-stage">
+        <p className="xq-side" aria-hidden="true">
+          <span>Experience</span>
+          <span>{experience[n - 1].years.split("-")[0]} – now</span>
+        </p>
 
-        <div className="xp-panels">
+        <div className="xq-left">
+          <h2 id="xq-head" className="xq-head">
+            Where I&apos;ve <span className="font-pixel">shipped</span>
+          </h2>
+          <div className="xq-window">
+            <ol className="xq-list">
+              {experience.map((e, i) => (
+                <li key={e.company} style={{ ["--i" as string]: i }} data-on={i === active || undefined}>
+                  <button type="button" onClick={() => go(i)} aria-current={i === active ? "step" : undefined}>
+                    <span className="xq-li-year">{e.years.replace("-", " – ")}</span>
+                    <span className="xq-li-name">{e.company}</span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </div>
+          <div className="xq-progress" aria-hidden="true">
+            <span className="font-pixel">{String(active + 1).padStart(2, "0")}</span>
+            <i><b /></i>
+            <span className="font-pixel">{String(n).padStart(2, "0")}</span>
+          </div>
+        </div>
+
+        <div className="xq-deck">
           {experience.map((e, i) => (
             <article
               key={e.company}
-              className="xp-panel"
-              data-state={i === active ? "in" : i < active ? "past" : "next"}
+              className="xq-card"
+              style={{ ["--i" as string]: i }}
               aria-hidden={pinned && i !== active ? true : undefined}
             >
-              <div className="xp-meta">
+              <span className="xq-mark font-pixel" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+              <header className="xq-card-top">
+                <span className="xq-num font-pixel">{String(i + 1).padStart(2, "0")}</span>
                 <span>{e.industry}</span>
                 <span>{e.location}</span>
-              </div>
-              <h3 className="xp-name" aria-label={e.company} style={{ ["--len" as string]: e.company.length }}>
-                {e.company.split("").map((ch, k) => (
-                  <span key={k} aria-hidden="true" style={{ ["--k" as string]: k }}>{ch === " " ? " " : ch}</span>
-                ))}
+              </header>
+              <h3 className="xq-role">
+                {e.role}
+                <span>{e.company}</span>
               </h3>
-              <p className="xp-role">{e.role}</p>
-              <div className="xp-body">
+              <div className="xq-body">
                 {e.summary.map((s) => <p key={s}>{s}</p>)}
-                <ul className="xp-tags" aria-label="Stack">
-                  {e.tags.map((t) => <li key={t}>{t}</li>)}
-                </ul>
               </div>
+              <ul className="xq-tags" aria-label="Stack">
+                {e.tags.map((t) => <li key={t}>{t}</li>)}
+              </ul>
             </article>
           ))}
         </div>

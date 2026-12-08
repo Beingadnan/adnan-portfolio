@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { person } from "../content";
 
 const PHRASE = ["LET'S BUILD", "SOMETHING", "THAT HOLDS"];
@@ -66,46 +66,82 @@ export default function Closing() {
     </div>
   );
 
-  const links = [
-    { label: "LinkedIn", sub: "adnan-khan-901324207", href: person.linkedin, ext: true },
-    { label: "GitHub", sub: "Beingadnan", href: person.github, ext: true },
-  ];
+  const send = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const name = String(f.get("name") || "").trim();
+    const msg = String(f.get("message") || "").trim();
+    const subject = name ? `Hello from ${name}` : "Hello from your portfolio";
+    window.location.href = `mailto:${person.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(msg)}`;
+  };
+
+  const Icon = ({ d }: { d: string }) => (
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+  );
 
   return (
     <section className={`ct sec-rise${inView ? " is-in" : ""}`} id="contact" ref={root} aria-labelledby="ct-head">
-      <h2 id="ct-head" className="visually-hidden">Contact: let&apos;s build something that holds</h2>
-
-      <div className="ct-tickers">
+      <div className="ct-tickers" aria-hidden="true">
         {row("ct-sans")}
         {row("ct-pixel font-pixel")}
       </div>
 
       <div className="ct-wrap">
-        <div className="ct-top">
-          <p className="ct-status"><i className="hx-dot" />Open to full-time roles from June 2027</p>
-          <p className="ct-clock">Gurugram <span>{time ? `${time} IST` : "IST"}</span></p>
-        </div>
+        <div className="ct-card">
+          <i className="ct-corner" data-c="tl" aria-hidden="true" /><i className="ct-corner" data-c="tr" aria-hidden="true" />
+          <i className="ct-corner" data-c="bl" aria-hidden="true" /><i className="ct-corner" data-c="br" aria-hidden="true" />
 
-        <div className="ct-mailrow">
-          <a className="ct-mail" href={`mailto:${person.email}`}>
-            <span className="ct-mail-in" data-text={person.email}>{person.email}</span>
-          </a>
-          <button type="button" className="ct-copy" onClick={copy} aria-live="polite">
-            {copied ? "Copied" : "Copy"}
-          </button>
-        </div>
+          <div className="ct-info">
+            <p className="ct-status"><i className="hx-dot" />Open to full-time roles from June 2027</p>
+            <h2 id="ct-head" className="ct-h">Get in touch</h2>
+            <p className="ct-lead">Hiring for a backend or full-stack role, or want to talk about a project? Send me a note.</p>
 
-        <ul className="ct-links">
-          {links.map((l, i) => (
-            <li key={l.label} style={{ ["--i" as string]: i }}>
-              <a href={l.href} {...(l.ext ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
-                <span className="ct-link-label">{l.label}</span>
-                <span className="ct-link-sub">{l.sub}</span>
-                <svg className="ct-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
-              </a>
-            </li>
-          ))}
-        </ul>
+            <ul className="ct-items">
+              <li className="ct-item-mail">
+                <span className="ct-ic"><Icon d="M4 6h16v12H4zM4 7l8 6 8-6" /></span>
+                <span className="ct-it">
+                  <span className="ct-k">Email</span>
+                  <a href={`mailto:${person.email}`} className="ct-v ct-v--mail">{person.email.split("@")[0]}<wbr />@{person.email.split("@")[1]}</a>
+                </span>
+                <button type="button" className="ct-copy" onClick={copy} aria-live="polite">{copied ? "Copied" : "Copy"}</button>
+              </li>
+              <li>
+                <span className="ct-ic"><Icon d="M6 10v8M6 6.5v.01M10 18v-8M10 13.5c0-2 1.3-3.5 3.2-3.5S16 11.2 16 13v5" /></span>
+                <span className="ct-it">
+                  <span className="ct-k">LinkedIn</span>
+                  <a href={person.linkedin} target="_blank" rel="noopener noreferrer" className="ct-v">adnan-khan-901324207</a>
+                </span>
+              </li>
+              <li>
+                <span className="ct-ic"><Icon d="M9 19c-4 1.3-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.3 4.3 0 0 0-.1-3.2s-1-.3-3.4 1.3a11.6 11.6 0 0 0-6.2 0C6.6 2.8 5.6 3.1 5.6 3.1a4.3 4.3 0 0 0-.1 3.2A4.6 4.6 0 0 0 4.2 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21" /></span>
+                <span className="ct-it">
+                  <span className="ct-k">GitHub</span>
+                  <a href={person.github} target="_blank" rel="noopener noreferrer" className="ct-v">Beingadnan</a>
+                </span>
+              </li>
+              <li>
+                <span className="ct-ic"><Icon d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" /></span>
+                <span className="ct-it">
+                  <span className="ct-k">Based in</span>
+                  <span className="ct-v">{person.place} <em>{time ? `${time} IST` : "IST"}</em></span>
+                </span>
+              </li>
+            </ul>
+          </div>
+
+          <form className="ct-form" onSubmit={send}>
+            <label>
+              <span>Your name</span>
+              <input name="name" autoComplete="name" maxLength={80} />
+            </label>
+            <label>
+              <span>Message</span>
+              <textarea name="message" rows={6} maxLength={2000} required placeholder="Role, team, or what you'd like to build" />
+            </label>
+            <button type="submit" className="ct-send">Send message</button>
+            <p className="ct-note">Opens your email app with the message filled in. Nothing is stored on this site.</p>
+          </form>
+        </div>
 
         <div className="ct-foot">
           <p>{person.name} &copy; 2026. Built with Next.js and three.js.</p>
